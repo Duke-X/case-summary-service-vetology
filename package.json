@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "db:setup": "tsx src/setupDb.ts"
   },
   "keywords": [],
   "author": "",
