@@ -2,6 +2,8 @@
 
 A small service for a veterinary clinic. It lists a clinic's cases and turns radiology findings into a plain-language summary for the pet owner.
 
+**Demo video:** [Watch the screen recording](https://drive.google.com/file/d/1HE4UJcK4nIokUXUM2FMFdy9EM6pDgh9U/view?usp=sharing)
+
 Built with TypeScript, Node.js, Express, SQLite (`node:sqlite`), React, Vite and Vitest.
 
 ## Requirements
