@@ -21,3 +21,21 @@ export function listCases(db: DatabaseSync, clinicId: string, status: string | n
 
   return { cases, page, pageSize: PAGE_SIZE, total: Number(count?.total) };
 }
+
+export type CaseForSummary = {
+  id: number;
+  species: string;
+  findings: string;
+  ownerName: string;
+  ownerPhone: string;
+};
+
+// returns nothing if the case belongs to another clinic
+export function findCase(db: DatabaseSync, clinicId: string, id: number) {
+  return db
+    .prepare(
+      `SELECT id, species, findings, owner_name AS ownerName, owner_phone AS ownerPhone
+       FROM cases WHERE id = ? AND clinic_id = ?`,
+    )
+    .get(id, clinicId) as CaseForSummary | undefined;
+}
