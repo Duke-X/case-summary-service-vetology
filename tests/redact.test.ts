@@ -16,6 +16,14 @@ describe("redact", () => {
     }
   });
 
+  it("hides the phone number written with slashes or underscores", () => {
+    for (const phone of ["555/0207", "555_0207", "555 / 0207", "555_02_07"]) {
+      expect(redact(`Call ${phone} today`, owner)).toBe("Call [PHONE] today");
+    }
+    // another number written the same way is also hidden
+    expect(redact("Or 98765/43210.", owner)).toBe("Or [PHONE].");
+  });
+
   it("hides other phone numbers too", () => {
     expect(redact("Or ring +91 98765 43210.", owner)).toBe("Or ring [PHONE].");
   });
