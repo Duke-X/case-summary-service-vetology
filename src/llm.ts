@@ -31,6 +31,13 @@ const PLAIN_WORDS: [RegExp, string][] = [
 
 const NOTHING_WRONG = /\b(no|normal|clear|healthy|healed)\b/i;
 const FOLLOW_UP = /recommend|advised|required|recheck|repeat/i;
+const NEGATED = /\b(no|not|without|none)\b/i;
+
+// true if any part of the findings asks for follow-up and is not negated.
+// Parts are split at . ; and , so "No recheck required" does not cancel "Recommend echo".
+function needsFollowUp(findings: string) {
+  return findings.split(/[.;,]/).some((part) => FOLLOW_UP.test(part) && !NEGATED.test(part));
+}
 
 // A fake model: no key, no internet, same answer every time
 export const stubLlm: Llm = {
@@ -43,7 +50,7 @@ export const stubLlm: Llm = {
       .filter((sentence) => !NOTHING_WRONG.test(sentence))
       .flatMap((sentence) => PLAIN_WORDS.filter(([term]) => term.test(sentence)).map(([, words]) => words));
 
-    const followUpRecommended = FOLLOW_UP.test(findings);
+    const followUpRecommended = needsFollowUp(findings);
 
     const summary = [
       `We have looked at the images of your ${species.toLowerCase()}.`,
