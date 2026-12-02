@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { CaseForSummary } from "./cases.js";
 import type { Llm, ModelReply } from "./llm.js";
-import { redact } from "./redact.js";
+import { leaksOwner, redact } from "./redact.js";
 import { parseReply, type Summary } from "./reply.js";
 
 // our own error, with a message that is safe to log
@@ -51,7 +51,7 @@ export function createSummariser(db: DatabaseSync, llm: Llm) {
     const summary = parseReply(reply.text);
 
     // reject a wrong shape, and also a reply that contains owner details
-    if (!summary || redact(summary.summary, found) !== summary.summary) {
+    if (!summary || leaksOwner(summary.summary, found)) {
       record("rejected", reply);
       throw new SummaryError("model reply rejected");
     }

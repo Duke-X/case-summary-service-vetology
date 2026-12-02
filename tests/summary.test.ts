@@ -6,9 +6,10 @@ import { stubLlm, type Llm } from "../src/llm.js";
 import { seed } from "../src/seed.js";
 
 // a fresh database and app for each test; "generate" is watched so we can inspect calls
-function setup(llm: Llm = stubLlm) {
+function setup(llm: Llm = stubLlm, ownerName?: string) {
   const db = openDb(":memory:");
   seed(db);
+  if (ownerName) db.prepare("UPDATE cases SET owner_name = ? WHERE id = 1").run(ownerName);
   const generate = vi.fn(llm.generate);
   const app = createApp(db, { model: llm.model, generate });
   const post = (clinic: string, id: number) =>
@@ -80,6 +81,31 @@ describe("POST /cases/:id/summary", () => {
 
     await post("clinic-a", 1);
     expect((await post("clinic-b", 1)).status).toBe(404);
+  });
+
+  it("accepts a valid summary that has ordinary words matching the owner's name", async () => {
+    const wordsLlm: Llm = {
+      model: "words",
+      async generate() {
+        const text = '{"summary":"Your vet will explain this. It may need a recheck.","followUpRecommended":true}';
+        return { text, promptTokens: 1, completionTokens: 1 };
+      },
+    };
+    const { post, rows } = setup(wordsLlm, "Will May");
+    const res = await post("clinic-a", 1);
+    expect(res.status).toBe(200);
+    expect(res.body.summary).toBe("Your vet will explain this. It may need a recheck.");
+    expect(rows("summaries")).toHaveLength(1);
+
+    // the full name is still rejected
+    const leaky: Llm = {
+      model: "leaky-name",
+      async generate() {
+        return { text: '{"summary":"Dear Will May, all good.","followUpRecommended":false}', promptTokens: 1, completionTokens: 1 };
+      },
+    };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await setup(leaky, "Will May").post("clinic-a", 1)).status).toBe(502);
   });
 
   it("rejects a reply containing owner details and does not log them", async () => {
